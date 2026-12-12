@@ -1,7 +1,7 @@
 class Issuerd < Formula
   desc "Fast, Keycloak-compatible IAM with DPoP and CIBA"
   homepage "https://issuerd.org"
-  version "0.3.1"
+  version "0.4.0"
   license "Apache-2.0"
 
   livecheck do
@@ -13,24 +13,24 @@ class Issuerd < Formula
 
   on_macos do
     on_arm do
-      url "https://github.com/issuerd/issuerd/releases/download/v0.3.1/issuerd_0.3.1_macos_arm64.tar.gz"
-      sha256 "f4081bbb7fa40cab0be13de79bc21e304e68f3a13fa0bc709fa2954d4c6e267f"
+      url "https://github.com/issuerd/issuerd/releases/download/v0.4.0/issuerd_0.4.0_macos_arm64.tar.gz"
+      sha256 "b2dc8b8f32fe40c736a1a919dba38bb1795164dd3acc1c330f0bc9d612cce282"
     end
     on_intel do
-      url "https://github.com/issuerd/issuerd/releases/download/v0.3.1/issuerd_0.3.1_macos_amd64.tar.gz"
-      sha256 "40c26477c26c96cb7af29ec8cdae541f81b9be02f4c5d8455ef6478ae676c723"
+      url "https://github.com/issuerd/issuerd/releases/download/v0.4.0/issuerd_0.4.0_macos_amd64.tar.gz"
+      sha256 "bbe7a82170ff5b38c6f803c121f84789874d62c40373f0cddab853a8ee1f64c9"
     end
   end
 
   on_linux do
     depends_on "krb5"
     on_arm do
-      url "https://github.com/issuerd/issuerd/releases/download/v0.3.1/issuerd_0.3.1_linux_arm64.tar.gz"
-      sha256 "bcc1ec7d2e36517c69a4bc9ddeeeb1d9f987077f94f9f9a566fe845a3ffd8f32"
+      url "https://github.com/issuerd/issuerd/releases/download/v0.4.0/issuerd_0.4.0_linux_arm64.tar.gz"
+      sha256 "973f2b0192ea921bfa98d1602c6bce370372b1966e3ad71b5d9ffb1626ca8fe0"
     end
     on_intel do
-      url "https://github.com/issuerd/issuerd/releases/download/v0.3.1/issuerd_0.3.1_linux_amd64.tar.gz"
-      sha256 "ef94e95382e0c73c262a4e681b0fb2f09a87a8d3f09163c95fab793a93579bcc"
+      url "https://github.com/issuerd/issuerd/releases/download/v0.4.0/issuerd_0.4.0_linux_amd64.tar.gz"
+      sha256 "56da7c0b7f9ea9b741bcdcb905e511ffbc524b035a45f72ac7df8290e6393c92"
     end
   end
 
