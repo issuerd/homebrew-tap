@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
 import sys
+import time
+from urllib.error import HTTPError
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 REPOSITORY = "issuerd/issuerd"
@@ -16,10 +20,62 @@ ASSETS = {
 }
 
 
+MAX_ATTEMPTS = 4
+MAX_RETRY_DELAY_SECS = 60.0
+
+
+def retry_delay(error, attempt):
+    headers = error.headers or {}
+    retry_after = headers.get("Retry-After")
+    if retry_after:
+        try:
+            return min(MAX_RETRY_DELAY_SECS, max(0.0, float(retry_after)))
+        except ValueError:
+            pass
+    reset = headers.get("X-RateLimit-Reset")
+    if reset:
+        try:
+            return min(MAX_RETRY_DELAY_SECS, max(0.0, float(reset) - time.time()))
+        except ValueError:
+            pass
+    return min(MAX_RETRY_DELAY_SECS, 2.0 ** attempt)
+
+
+def open_with_retries(url):
+    headers = {"Accept": "application/json", "User-Agent": "issuerd-homebrew-tap/1.0"}
+    if urlsplit(url).hostname == "api.github.com":
+        headers["X-GitHub-Api-Version"] = "2022-11-28"
+        token = os.environ.get("GITHUB_TOKEN")
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+    for attempt in range(MAX_ATTEMPTS):
+        request = Request(url, headers=headers)
+        try:
+            return urlopen(request, timeout=30)
+        except HTTPError as error:
+            body = error.read(4096).decode("utf-8", errors="replace").lower()
+            error.close()
+            rate_limited = error.code == 429 or (error.code == 403 and "rate limit" in body)
+            if not rate_limited or attempt == MAX_ATTEMPTS - 1:
+                raise
+            delay = retry_delay(error, attempt)
+            print(
+                f"rate limited; retrying in {delay:g}s "
+                f"(attempt {attempt + 2}/{MAX_ATTEMPTS})",
+                file=sys.stderr,
+            )
+            time.sleep(delay)
+    raise AssertionError("unreachable")
+
+
 def get_json(url):
-    request = Request(url, headers={"Accept": "application/json", "User-Agent": "issuerd-homebrew-tap/1.0"})
-    with urlopen(request, timeout=30) as response:
+    with open_with_retries(url) as response:
         return json.load(response)
+
+
+def get_text(url):
+    with open_with_retries(url) as response:
+        return response.read().decode("utf-8")
 
 
 def main():
@@ -31,8 +87,7 @@ def main():
         raise RuntimeError(f"Unexpected release tag: {tag}")
     version = tag[1:]
     assets = {asset["name"]: asset["browser_download_url"] for asset in release["assets"]}
-    with urlopen(assets["SHA256SUMS.txt"], timeout=30) as response:
-        checksums = response.read().decode("utf-8")
+    checksums = get_text(assets["SHA256SUMS.txt"])
     expected = {}
     for line in checksums.splitlines():
         digest, name = line.split("  ", 1)
